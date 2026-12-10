@@ -1,0 +1,61 @@
+services:
+  file-storing:
+    build:
+      context: .
+      dockerfile: src/VyshBuild.FileStoringService/Dockerfile
+    container_name: vyshbuild-file-storing
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - STORAGE_PATH=/app/data
+    ports:
+      - "5001:8080"
+    volumes:
+      - store-data:/app/data
+    networks:
+      - vyshbuild-net
+    restart: unless-stopped
+
+  file-analysis:
+    build:
+      context: .
+      dockerfile: src/VyshBuild.FileAnalysisService/Dockerfile
+    container_name: vyshbuild-file-analysis
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - REPORTS_PATH=/app/data
+      - FILE_STORING_URL=http://file-storing:8080
+    ports:
+      - "5002:8080"
+    volumes:
+      - analysis-data:/app/data
+    depends_on:
+      - file-storing
+    networks:
+      - vyshbuild-net
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/VyshBuild.ApiGateway/Dockerfile
+    container_name: vyshbuild-api-gateway
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - FILE_STORING_URL=http://file-storing:8080
+      - FILE_ANALYSIS_URL=http://file-analysis:8080
+    ports:
+      - "5000:8080"
+    depends_on:
+      - file-storing
+      - file-analysis
+    networks:
+      - vyshbuild-net
+    restart: unless-stopped
+
+volumes:
+  store-data:
+  analysis-data:
+
+networks:
+  vyshbuild-net:
+    driver: bridge

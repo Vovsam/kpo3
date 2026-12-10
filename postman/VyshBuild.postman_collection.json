@@ -1,0 +1,64 @@
+{
+  "info": {
+    "name": "ВышBuild API Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "assignmentId", "value": "HW-3" },
+    { "key": "submissionId", "value": "" },
+    { "key": "reportId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "2. Submit Work (Store -> Analyze)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const d = pm.response.json();",
+              "  pm.collectionVariables.set('submissionId', d.submission.submissionId);",
+              "  pm.collectionVariables.set('reportId', d.report.reportId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "studentName", "value": "Иван Иванов", "type": "text" },
+            { "key": "assignmentId", "value": "{{assignmentId}}", "type": "text" },
+            { "key": "file", "type": "file", "src": "" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Assignment Analytics (Teacher)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/assignments/{{assignmentId}}/reports" }
+    },
+    {
+      "name": "4. Build Report (JSON)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/{{reportId}}" }
+    },
+    {
+      "name": "5. Build Card Visualization (HTML)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/{{reportId}}/card" }
+    },
+    {
+      "name": "6. Retry Analysis",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/submissions/{{submissionId}}/analyze" }
+    }
+  ]
+}
